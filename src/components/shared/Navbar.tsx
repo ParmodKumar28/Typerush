@@ -25,20 +25,20 @@ export default function Navbar() {
 
   return (
     <nav className="w-full border-b border-[var(--border)] bg-[var(--background)]">
-      <div className="mx-auto flex h-14 max-w-[1550px] items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-[1550px] items-center justify-between px-4 sm:px-6">
         {/* Logo */}
         <Link href="/" className="group flex items-center gap-2" onClick={resetTest}>
           <LogoIcon
-            size={32}
+            size={30}
             className="text-[var(--accent)] transition-transform duration-200 group-hover:scale-110"
           />
-          <span className="font-bold tracking-wide text-[var(--foreground)]">
+          <span className="font-bold tracking-wide text-[var(--foreground)] text-sm sm:text-base">
             Type<span className="text-[var(--accent)]">Rush</span>
           </span>
         </Link>
 
         {/* Nav Links */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           {navLinks.map((link) => (
             <Link
               key={link.href}

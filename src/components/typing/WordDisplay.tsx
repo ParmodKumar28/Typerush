@@ -158,8 +158,8 @@ export default function WordDisplay() {
                       ref={isCurrentChar ? activeCharRef : null}
                       className={`relative ${fontClass} font-bold leading-none tracking-wide transition-all duration-200 ${
                         isRunning 
-                          ? "text-[2.6rem] sm:text-5xl md:text-[3.6rem] lg:text-7xl" 
-                          : "text-xl sm:text-2xl md:text-[1.75rem]"
+                          ? "text-[2rem] sm:text-4xl md:text-[3.6rem] lg:text-7xl" 
+                          : "text-lg sm:text-xl md:text-[1.75rem]"
                       } ${
                         charState.status === "correct"
                           ? "text-[var(--correct)] dark:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--correct)_60%,transparent)]"

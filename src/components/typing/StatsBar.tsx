@@ -34,22 +34,22 @@ export default function StatsBar() {
   const isBlind = status === "running" && blindMode;
 
   return (
-    <div className="flex items-center justify-center gap-8 md:gap-10 py-4">
+    <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 md:gap-10 py-4">
       <StatItem label="WPM" value={isBlind ? "-" : wpm} highlight={!isBlind && wpm > 0} />
-      <div className="h-10 w-px bg-[var(--border)]" />
+      <div className="hidden sm:block h-8 w-px bg-[var(--border)]" />
       <StatItem label="Accuracy" value={isBlind ? "-" : `${accuracy}%`} />
-      <div className="h-10 w-px bg-[var(--border)]" />
+      <div className="hidden sm:block h-8 w-px bg-[var(--border)]" />
       <StatItem
         label="Time"
         value={`${timeLeft}s`}
         highlight={status === "running" && timeLeft <= 5}
       />
-      <div className="h-10 w-px bg-[var(--border)]" />
+      <div className="hidden sm:block h-8 w-px bg-[var(--border)]" />
       <StatItem label="Mistakes" value={isBlind ? "-" : mistakes} highlight={!isBlind && mistakes > 0} />
 
       {status === "running" && (
         <>
-          <div className="h-10 w-px bg-[var(--border)]" />
+          <div className="hidden sm:block h-8 w-px bg-[var(--border)]" />
           <button
             onClick={finishTest}
             title="Stop Test & View Current Results"

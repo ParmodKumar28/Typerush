@@ -109,7 +109,7 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] py-10 px-6 transition-colors">
-      <div className="mx-auto max-w-4xl flex flex-col gap-10">
+      <div className="mx-auto max-w-6xl flex flex-col gap-10">
         
         {/* Header */}
         <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-6">

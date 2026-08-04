@@ -88,10 +88,10 @@ export default function ActivityGraph({ history }: Props) {
     });
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 w-full min-w-0 max-w-full overflow-hidden">
             <div 
                 ref={scrollContainerRef}
-                className="flex flex-col gap-2 overflow-x-auto pt-8 -mt-2 pb-2 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[var(--border)]"
+                className="flex flex-col gap-2 overflow-x-auto w-full max-w-full min-w-0 pt-8 -mt-2 pb-2 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[var(--border)]"
             >
                 {/* Month Labels Row */}
                 <div className="relative h-4 text-xs text-[var(--muted)]" style={{ width: `${weeks.length * 22}px` }}>
