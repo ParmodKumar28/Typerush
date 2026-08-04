@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTypingStore } from "@/store/typingStore";
 import { useSettingsStore } from "@/store/settingsStore";
-import { playVictorySound } from "@/utils/soundEffects";
-import { IconRefresh } from "@tabler/icons-react";
+import { useProfileStore } from "@/store/profileStore";
+import { playVictorySound, playKeyClick } from "@/utils/soundEffects";
+import { triggerConfetti } from "@/utils/confetti";
+import { IconTrophy, IconTrendingUp, IconTrendingDown, IconMinus, IconSparkles, IconRefresh } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import WpmGraph from "./WpmGraph";
 
@@ -12,28 +14,60 @@ interface Props {
   onRetry: () => void;
 }
 
-function getMotivationalMessage(wpm: number): string {
-  if (wpm >= 120) return "Legendary! You're a typing god! 🏆";
-  if (wpm >= 100) return "Outstanding! Top 1% typist! 🔥";
-  if (wpm >= 80) return "Excellent! Way above average! ⚡";
-  if (wpm >= 60) return "Great job! Keep practicing! 💪";
-  if (wpm >= 40) return "Good effort! You're improving! 📈";
-  return "Keep practicing — you'll get there! 🎯";
+function getMotivationalMessage(wpm: number, isBest: boolean, isBetter: boolean): string {
+  if (isBest) return "NEW ALL-TIME PERSONAL BEST! Outstanding speed! 🔥🏆";
+  if (isBetter) return "Better than your last run! Great progress! ⚡";
+  if (wpm >= 100) return "Top-tier speed! Keep it up! ⚡";
+  if (wpm >= 70) return "Solid pace! Staying consistent! 💪";
+  return "Practice makes perfect! Push for the next level! 🎯";
 }
 
 export default function ResultsScreen({ onRetry }: Props) {
   const { result } = useTypingStore();
-  const { soundEnabled, soundVolume } = useSettingsStore();
-
-  useEffect(() => {
-    if (result && soundEnabled) {
-      playVictorySound(result.wpm, soundVolume);
-    }
-  }, [result, soundEnabled, soundVolume]);
+  const { soundEnabled, soundVolume, soundPreset } = useSettingsStore();
+  const history = useProfileStore((state) => state.history);
+  const confettiTriggeredRef = useRef(false);
 
   if (!result) return null;
 
-  const { wpm, accuracy, mistakes, timeMode, wpmTimeline } = result;
+  const { wpm, accuracy, mistakes, timeMode, wpmTimeline, timestamp } = result;
+
+  // Filter previous tests for the same time category BEFORE this test
+  const previousCategoryTests = history.filter(
+    (t) => t.timeMode === timeMode && t.timestamp !== timestamp
+  );
+
+  const lastTest = previousCategoryTests.length
+    ? previousCategoryTests[previousCategoryTests.length - 1]
+    : null;
+
+  const previousBestWpm = previousCategoryTests.length
+    ? Math.max(...previousCategoryTests.map((t) => t.wpm))
+    : 0;
+
+  // Accurate conditions: Only true if there WERE previous tests and this test beat the record/last run
+  const isNewPersonalBest = previousCategoryTests.length > 0 && wpm > previousBestWpm;
+  const diffVsLast = lastTest ? wpm - lastTest.wpm : null;
+  const isBetterThanLast = diffVsLast !== null && diffVsLast > 0;
+
+  useEffect(() => {
+    if (!confettiTriggeredRef.current) {
+      confettiTriggeredRef.current = true;
+
+      if (isNewPersonalBest) {
+        // Genuine ALL-TIME Personal Best! Pro gold sparkle burst + Triumphant Victory Arpeggio
+        triggerConfetti("pro-best");
+        if (soundEnabled) playVictorySound(wpm, soundVolume);
+      } else if (isBetterThanLast) {
+        // Beat last test! Clean subtle neon sparkle burst + soft chime
+        triggerConfetti("subtle");
+        if (soundEnabled) playVictorySound(wpm, soundVolume * 0.5);
+      } else {
+        // Normal / Lower test: NO CONFETTI! Just subtle soft click audio
+        if (soundEnabled) playKeyClick(soundPreset, soundVolume * 0.5, false);
+      }
+    }
+  }, [isNewPersonalBest, isBetterThanLast, soundEnabled, soundVolume, soundPreset, wpm]);
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">
@@ -44,12 +78,50 @@ export default function ResultsScreen({ onRetry }: Props) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 md:col-span-2"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 md:col-span-2 relative overflow-hidden"
         >
-          <span className="text-xs font-medium tracking-widest text-[var(--muted)] uppercase">
-            Typing Speed
-          </span>
-          <div className="flex items-end gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium tracking-widest text-[var(--muted)] uppercase">
+              Typing Speed ({timeMode}s)
+            </span>
+
+            {/* Badges */}
+            <div className="flex flex-wrap items-center gap-2">
+              {isNewPersonalBest && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-500/40 bg-yellow-500/10 px-3 py-1 text-xs font-extrabold text-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.25)] animate-pulse">
+                  <IconTrophy size={14} /> NEW PERSONAL BEST!
+                </span>
+              )}
+
+              {diffVsLast !== null && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                    diffVsLast > 0
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                      : diffVsLast < 0
+                      ? "border-red-500/30 bg-red-500/10 text-red-400"
+                      : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)]"
+                  }`}
+                >
+                  {diffVsLast > 0 ? (
+                    <>
+                      <IconTrendingUp size={14} /> +{diffVsLast} WPM vs Last Test
+                    </>
+                  ) : diffVsLast < 0 ? (
+                    <>
+                      <IconTrendingDown size={14} /> {diffVsLast} WPM vs Last Test
+                    </>
+                  ) : (
+                    <>
+                      <IconMinus size={14} /> Same as Last Test
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-end gap-2 my-2">
             <motion.span
               initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -60,8 +132,9 @@ export default function ResultsScreen({ onRetry }: Props) {
             </motion.span>
             <span className="mb-2 text-2xl text-[var(--muted)]">WPM</span>
           </div>
-          <p className="text-sm text-[var(--muted)]">
-            {getMotivationalMessage(wpm)}
+
+          <p className="text-sm font-medium text-[var(--muted)]">
+            {getMotivationalMessage(wpm, isNewPersonalBest, isBetterThanLast)}
           </p>
         </motion.div>
 
