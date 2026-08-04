@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useTypingStore } from "@/store/typingStore";
 
 export default function WordDisplay() {
@@ -8,37 +8,97 @@ export default function WordDisplay() {
     useTypingStore();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const activeWordRef = useRef<HTMLDivElement>(null);
+  const activeCharRef = useRef<HTMLSpanElement>(null);
+  const [translateX, setTranslateX] = useState(0);
 
-  // Auto scroll to current word
+  // Smoothly center the active character in the viewport when running
   useEffect(() => {
-    if (activeWordRef.current && containerRef.current) {
+    if (status === "running" && activeCharRef.current && containerRef.current) {
       const container = containerRef.current;
-      const activeWord = activeWordRef.current;
-      const wordTop = activeWord.offsetTop;
-      const containerHeight = container.clientHeight;
-
-      if (wordTop > containerHeight / 2) {
-        container.scrollTop = wordTop - containerHeight / 2;
+      const activeChar = activeCharRef.current;
+      
+      // Calculate true offsetLeft relative to the sliding container
+      let charLeft = activeChar.offsetLeft;
+      let parent = activeChar.offsetParent as HTMLElement;
+      while (parent && parent !== container && container.contains(parent)) {
+        charLeft += parent.offsetLeft;
+        parent = parent.offsetParent as HTMLElement;
       }
+
+      const charWidth = activeChar.clientWidth;
+      const containerWidth = container.clientWidth;
+      
+      // Target alignment: keep active character exactly at 50% (center of the screen)
+      const targetX = (containerWidth * 0.5) - charLeft - (charWidth / 2);
+      
+      setTranslateX(targetX);
+    } else {
+      setTranslateX(0);
     }
-  }, [currentWordIndex]);
+  }, [currentWordIndex, currentCharIndex, words, status]);
+
+  const isRunning = status === "running";
 
   return (
     <div
-      className="w-full cursor-text rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8"
+      className={`relative w-full cursor-text rounded-2xl border transition-all duration-500 ${
+        isRunning 
+          ? "border-[color-mix(in_srgb,var(--accent)_15%,var(--border))] dark:border-transparent bg-[var(--surface)] p-10 shadow-[0_15px_50px_rgba(0,0,0,0.02)] dark:shadow-[0_0_50px_color-mix(in_srgb,var(--accent)_8%,transparent),inset_0_0_30px_color-mix(in_srgb,var(--accent)_4%,transparent)]" 
+          : "border-[var(--border)] bg-[var(--surface)] p-8"
+      } overflow-hidden`}
       onClick={() => window.focus()}
+      style={
+        isRunning
+          ? {
+              backgroundImage: "linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
+            }
+          : undefined
+      }
     >
-      {/* Words Container */}
+      {/* Center Laser/Alignment Reticle Target (Only in Running State) */}
+      {isRunning && (
+        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 pointer-events-none flex flex-col justify-between items-center z-10 opacity-35">
+          <div className="w-1.5 h-1.5 bg-[var(--accent)] dark:shadow-[0_0_8px_var(--accent)] rounded-full -mt-0.5" />
+          <div className="h-full border-l border-dashed border-[var(--accent)]/20" />
+          <div className="w-1.5 h-1.5 bg-[var(--accent)] dark:shadow-[0_0_8px_var(--accent)] rounded-full -mb-0.5" />
+        </div>
+      )}
+
+      {/* Reel Viewport / Word Container */}
       <div
         ref={containerRef}
-        className="relative h-[140px] overflow-hidden"
-        style={{
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
-        }}
+        className={`relative transition-all duration-300 ${
+          isRunning 
+            ? "h-[120px] mt-6 flex items-center overflow-hidden" 
+            : "min-h-[140px] h-auto overflow-y-auto"
+        }`}
+        style={
+          isRunning
+            ? {
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)",
+              }
+            : undefined
+        }
       >
-        <div className="flex flex-wrap gap-x-3 gap-y-4">
+        {/* Words Reel / Paragraph */}
+        <div
+          className={`transition-transform duration-250 ease-[cubic-bezier(0.1,0.85,0.25,1)] will-change-transform ${
+            isRunning 
+              ? "flex flex-row items-center gap-x-6 whitespace-nowrap" 
+              : "flex flex-wrap gap-x-3 gap-y-4"
+          }`}
+          style={
+            isRunning
+              ? {
+                  transform: `translateX(${translateX}px)`,
+                }
+              : undefined
+          }
+        >
           {words.map((wordState, wordIndex) => {
             const isCurrentWord = wordIndex === currentWordIndex;
             const isPastWord = wordIndex < currentWordIndex;
@@ -46,8 +106,17 @@ export default function WordDisplay() {
             return (
               <div
                 key={wordIndex}
-                ref={isCurrentWord ? activeWordRef : null}
-                className="relative flex"
+                className={`relative flex items-center transition-all duration-200 ${
+                  isRunning
+                    ? `py-2 ${
+                        isCurrentWord 
+                          ? "opacity-100 scale-[1.08] filter dark:drop-shadow-[0_0_10px_color-mix(in_srgb,var(--accent)_15%,transparent)]" 
+                          : isPastWord 
+                            ? "opacity-25" 
+                            : "opacity-45"
+                      }`
+                    : ""
+                }`}
               >
                 {wordState.chars.map((charState, charIndex) => {
                   const isCurrentChar =
@@ -56,31 +125,51 @@ export default function WordDisplay() {
                   return (
                     <span
                       key={charIndex}
-                      className={`relative font-mono text-xl leading-relaxed transition-colors duration-100 ${
+                      ref={isCurrentChar ? activeCharRef : null}
+                      className={`relative font-mono font-bold leading-none tracking-wide transition-all duration-150 ${
+                        isRunning 
+                          ? "text-4xl md:text-5xl" 
+                          : "text-xl"
+                      } ${
                         charState.status === "correct"
-                          ? "text-[var(--correct)]"
+                          ? "text-[var(--correct)] dark:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--correct)_60%,transparent)]"
                           : charState.status === "wrong"
-                            ? "text-[var(--wrong)]"
+                            ? "text-[var(--wrong)] bg-[color-mix(in_srgb,var(--wrong)_10%,transparent)] px-0.5 rounded shadow-[inset_0_0_4px_color-mix(in_srgb,var(--wrong)_20%,transparent)]"
                             : isPastWord
-                              ? "text-[var(--wrong)]" // skipped chars = wrong
-                              : "text-[var(--pending)]"
-                      } `}
+                              ? "text-[var(--wrong)]"
+                              : isCurrentWord && charIndex < currentCharIndex
+                                ? "text-[var(--correct)]"
+                                : "text-[var(--pending)]"
+                      }`}
                     >
-                      {/* Blinking cursor */}
+                      {/* Active Cyber Cursor Underline */}
                       {isCurrentChar && status !== "finished" && (
-                        <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
+                        isRunning ? (
+                          <span className="absolute inset-x-0 -bottom-2 h-[4px] bg-[var(--accent)] dark:shadow-[0_0_12px_var(--accent)] animate-pulse rounded-full" />
+                        ) : (
+                          <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
+                        )
                       )}
                       {charState.char}
                     </span>
                   );
                 })}
 
-                {/* Cursor at end of word (after last char) */}
+                {/* Cursor space block at end of current word */}
                 {isCurrentWord &&
                   currentCharIndex === wordState.chars.length &&
                   status !== "finished" && (
-                    <span className="relative">
-                      <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
+                    <span
+                      ref={activeCharRef}
+                      className={
+                        isRunning
+                          ? "ml-1 inline-block w-4 h-8 bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] border-b-2 border-[var(--accent)] dark:shadow-[0_0_8px_color-mix(in_srgb,var(--accent)_30%,transparent)] animate-pulse rounded-sm"
+                          : "relative inline-block w-1"
+                      }
+                    >
+                      {!isRunning && (
+                        <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
+                      )}
                     </span>
                   )}
               </div>
@@ -89,10 +178,15 @@ export default function WordDisplay() {
         </div>
       </div>
 
-      {/* Hint text when idle */}
+      {/* Decorative Scanline & Noise overlay */}
+      {isRunning && (
+        <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.35)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[size:100%_4px,3px_100%]" />
+      )}
+
+      {/* Hint footer when idle */}
       {status === "idle" && (
-        <p className="mt-4 text-center text-xs tracking-wide text-[var(--muted)]">
-          Start typing to begin the test...
+        <p className="mt-6 text-center text-xs tracking-widest text-[var(--muted)] animate-pulse uppercase font-mono">
+          [ Awaiting input — Type to begin ]
         </p>
       )}
     </div>
