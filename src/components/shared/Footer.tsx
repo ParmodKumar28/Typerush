@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconKeyboard } from "@tabler/icons-react";
+import LogoIcon from "@/components/shared/LogoIcon";
 
 const footerLinks = [
   { label: "Settings", href: "/settings" },
@@ -9,11 +9,11 @@ const footerLinks = [
 
 export default function Footer() {
   return (
-    <footer className="border-border mt-auto w-full border-t">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6 py-4">
+    <footer className="w-full border-t border-[var(--border)] mt-12 py-4">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         {/* Left — copyright */}
         <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-          <IconKeyboard size={14} />
+          <LogoIcon size={24} className="text-[var(--accent)]" />
           <span>© {new Date().getFullYear()} TypeRush</span>
         </div>
 

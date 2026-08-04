@@ -4,7 +4,9 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconKeyboard, IconSun, IconMoon } from "@tabler/icons-react";
+import { IconSun, IconMoon } from "@tabler/icons-react";
+import LogoIcon from "@/components/shared/LogoIcon";
+import { useTypingStore } from "@/store/typingStore";
 
 const navLinks = [
   { label: "Play", href: "/" },
@@ -15,20 +17,21 @@ export default function Navbar() {
   const { theme, setTheme } = useTheme();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const resetTest = useTypingStore((state) => state.resetTest);
 
   // Avoid hydration mismatch
   useEffect(() => setMounted(true), []);
 
   return (
     <nav className="w-full border-b border-[var(--border)] bg-[var(--background)]">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
         {/* Logo */}
-        <Link href="/" className="group flex items-center gap-2">
-          <IconKeyboard
-            size={22}
+        <Link href="/" className="group flex items-center gap-2" onClick={resetTest}>
+          <LogoIcon
+            size={32}
             className="text-[var(--accent)] transition-transform duration-200 group-hover:scale-110"
           />
-          <span className="text-lg font-bold tracking-tight text-[var(--foreground)]">
+          <span className="font-bold tracking-wide text-[var(--foreground)]">
             Type<span className="text-[var(--accent)]">Rush</span>
           </span>
         </Link>
