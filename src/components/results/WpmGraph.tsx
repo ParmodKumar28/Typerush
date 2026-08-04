@@ -57,7 +57,8 @@ export default function WpmGraph({ data, timeMode }: Props) {
             color: "var(--foreground)",
             fontSize: "12px",
           }}
-          formatter={(value: number) => [`${value} WPM`, "Speed"]}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          formatter={(value: any) => [`${value} WPM`, "Speed"]}
         />
         <Area
           type="monotone"

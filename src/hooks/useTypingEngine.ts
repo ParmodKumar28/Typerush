@@ -10,14 +10,11 @@ export function useTypingEngine() {
   const handleInput = useTypingStore((state) => state.handleInput);
   const resetTest = useTypingStore((state) => state.resetTest);
   const status = useTypingStore((state) => state.status);
-  const lastInputStatus = useTypingStore((state) => state.lastInputStatus);
   const { quickRestart } = useSettingsStore();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const prevStatusRef = useRef(status);
-  const prevInputStatusRef = useRef(lastInputStatus);
-
-  const { playKey, playWrong, playComplete } = useTypingSounds();
+  const { playComplete } = useTypingSounds();
 
   useTimer();
 

@@ -56,10 +56,12 @@ export function triggerConfetti(mode: "subtle" | "pro-best" = "subtle") {
     });
   }
 
-  let animationFrameId: number;
+  const context = ctx;
+
 
   function render() {
-    ctx.clearRect(0, 0, width, height);
+    if (!context) return;
+    context.clearRect(0, 0, width, height);
 
     let activeParticles = 0;
 
@@ -75,22 +77,22 @@ export function triggerConfetti(mode: "subtle" | "pro-best" = "subtle") {
         const progress = p.life / p.maxLife;
         p.opacity = Math.max(0, 1 - Math.pow(progress, 2));
 
-        ctx.save();
-        ctx.globalAlpha = p.opacity;
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 6;
+        context.save();
+        context.globalAlpha = p.opacity;
+        context.fillStyle = p.color;
+        context.shadowColor = p.color;
+        context.shadowBlur = 6;
 
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        context.beginPath();
+        context.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        context.fill();
 
-        ctx.restore();
+        context.restore();
       }
     });
 
     if (activeParticles > 0) {
-      animationFrameId = requestAnimationFrame(render);
+      requestAnimationFrame(render);
     } else {
       if (document.body.contains(canvas)) {
         document.body.removeChild(canvas);

@@ -21,7 +21,10 @@ export default function Navbar() {
   const resetTest = useTypingStore((state) => state.resetTest);
 
   // Avoid hydration mismatch
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
 
   return (
     <nav className="w-full border-b border-[var(--border)] bg-[var(--background)]">

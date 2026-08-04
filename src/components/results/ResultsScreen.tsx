@@ -6,7 +6,7 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { playVictorySound, playKeyClick } from "@/utils/soundEffects";
 import { triggerConfetti } from "@/utils/confetti";
-import { IconTrophy, IconTrendingUp, IconTrendingDown, IconMinus, IconSparkles, IconRefresh } from "@tabler/icons-react";
+import { IconTrophy, IconTrendingUp, IconTrendingDown, IconMinus, IconRefresh } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import WpmGraph from "./WpmGraph";
 
@@ -28,9 +28,12 @@ export default function ResultsScreen({ onRetry }: Props) {
   const history = useProfileStore((state) => state.history);
   const confettiTriggeredRef = useRef(false);
 
-  if (!result) return null;
-
-  const { wpm, accuracy, mistakes, timeMode, wpmTimeline, timestamp } = result;
+  const wpm = result?.wpm ?? 0;
+  const accuracy = result?.accuracy ?? 0;
+  const mistakes = result?.mistakes ?? 0;
+  const timeMode = result?.timeMode ?? 15;
+  const wpmTimeline = result?.wpmTimeline ?? [];
+  const timestamp = result?.timestamp ?? 0;
 
   // Filter previous tests for the same time category BEFORE this test
   const previousCategoryTests = history.filter(
@@ -46,11 +49,12 @@ export default function ResultsScreen({ onRetry }: Props) {
     : 0;
 
   // Accurate conditions: Only true if there WERE previous tests and this test beat the record/last run
-  const isNewPersonalBest = previousCategoryTests.length > 0 && wpm > previousBestWpm;
-  const diffVsLast = lastTest ? wpm - lastTest.wpm : null;
+  const isNewPersonalBest = result !== null && previousCategoryTests.length > 0 && wpm > previousBestWpm;
+  const diffVsLast = result !== null && lastTest ? wpm - lastTest.wpm : null;
   const isBetterThanLast = diffVsLast !== null && diffVsLast > 0;
 
   useEffect(() => {
+    if (!result) return;
     if (!confettiTriggeredRef.current) {
       confettiTriggeredRef.current = true;
 
@@ -67,7 +71,9 @@ export default function ResultsScreen({ onRetry }: Props) {
         if (soundEnabled) playKeyClick(soundPreset, soundVolume * 0.5, false);
       }
     }
-  }, [isNewPersonalBest, isBetterThanLast, soundEnabled, soundVolume, soundPreset, wpm]);
+  }, [result, isNewPersonalBest, isBetterThanLast, soundEnabled, soundVolume, soundPreset, wpm]);
+
+  if (!result) return null;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">

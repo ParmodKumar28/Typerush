@@ -7,14 +7,11 @@ import ActivityGraph from "@/components/profile/ActivityGraph";
 
 export default function ProfilePage() {
     const { username, history, setUsername, clearHistory } = useProfileStore();
-    const [mounted, setMounted] = useState(false);
-    
     const [isEditing, setIsEditing] = useState(false);
-    const [tempName, setTempName] = useState("");
+    const [tempName, setTempName] = useState(username);
 
-    // Sync mounted status on client
     useEffect(() => {
-        setMounted(true);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTempName(useProfileStore.getState().username);
     }, []);
 
@@ -83,7 +80,7 @@ export default function ProfilePage() {
 
         const todayISO = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
         
-        let checkDate = new Date(today);
+        const checkDate = new Date(today);
         let checkDateISO = todayISO;
 
         // Start streak checking from today or yesterday

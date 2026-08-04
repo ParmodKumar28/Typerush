@@ -11,10 +11,7 @@ import {
   IconSun,
   IconMoon,
   IconDeviceDesktop,
-  IconCursorText,
-  IconTypography,
   IconRotateClockwise,
-  IconEyeOff,
   IconAlertTriangle,
   IconDownload,
   IconUpload,
@@ -56,6 +53,7 @@ export default function SettingsPage() {
   const { history, username, clearHistory, setUsername } = useProfileStore();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
 

@@ -69,6 +69,7 @@ export default function WordDisplay() {
       }
     } else {
       prevStatusRef.current = status;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTranslateX(0);
     }
   }, [currentWordIndex, currentCharIndex, words, status, measureAndCenter]);

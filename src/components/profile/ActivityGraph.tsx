@@ -22,7 +22,7 @@ const generateDateGrid = () => {
         endDate.setDate(endDate.getDate() + 1);
     }
 
-    let current = new Date(startDate);
+    const current = new Date(startDate);
     while (current <= endDate) {
         const localISO = new Date(current.getTime() - current.getTimezoneOffset() * 60000)
             .toISOString()

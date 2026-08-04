@@ -14,7 +14,6 @@ export default function HomePage() {
   const words = useTypingStore((state) => state.words);
   const initializeTest = useTypingStore((state) => state.initializeTest);
   const startTest = useTypingStore((state) => state.startTest);
-  const finishTest = useTypingStore((state) => state.finishTest);
 
   const { handleReset } = useTypingEngine();
   const hasInitializedRef = useRef(false);
