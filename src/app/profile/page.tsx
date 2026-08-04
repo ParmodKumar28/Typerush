@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useProfileStore } from "@/store/profileStore";
 import { IconEdit, IconCheck } from "@tabler/icons-react";
+import ActivityGraph from "@/components/profile/ActivityGraph";
 
 export default function ProfilePage() {
     const { username, history, setUsername, clearHistory } = useProfileStore();
@@ -65,6 +66,47 @@ export default function ProfilePage() {
         wpm: t.wpm,
     }));
 
+    // Calculate Current Streak
+    const getStreak = () => {
+        if (!history.length) return 0;
+
+        const uniqueDays = new Set<string>();
+        history.forEach((t) => {
+            const d = new Date(t.timestamp);
+            const localISO = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+                .toISOString()
+                .split("T")[0];
+            uniqueDays.add(localISO);
+        });
+
+        let streak = 0;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const todayISO = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        
+        let checkDate = new Date(today);
+        let checkDateISO = todayISO;
+
+        // Start streak checking from today or yesterday
+        if (!uniqueDays.has(todayISO)) {
+            checkDate.setDate(checkDate.getDate() - 1);
+            checkDateISO = new Date(checkDate.getTime() - checkDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+            if (!uniqueDays.has(checkDateISO)) {
+                return 0;
+            }
+        }
+
+        while (uniqueDays.has(checkDateISO)) {
+            streak++;
+            checkDate.setDate(checkDate.getDate() - 1);
+            checkDateISO = new Date(checkDate.getTime() - checkDate.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        }
+
+        return streak;
+    };
+    const currentStreak = getStreak();
+
     return (
         <div className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-12">
             <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -112,24 +154,42 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4">
-                        <p className="text-xs tracking-widest text-[var(--muted)] uppercase">
+                <div className="flex items-center gap-4 flex-wrap md:flex-nowrap">
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 flex-1">
+                        <p className="text-xs tracking-widest text-[var(--muted)] uppercase whitespace-nowrap">
                             Total Tests
                         </p>
                         <p className="mt-1 text-3xl font-bold text-[var(--accent)]">
                             {history.length}
                         </p>
                     </div>
+                    
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 flex-1">
+                        <p className="text-xs tracking-widest text-[var(--muted)] uppercase whitespace-nowrap">
+                            Current Streak
+                        </p>
+                        <p className="mt-1 text-3xl font-bold text-[var(--accent)]">
+                            {currentStreak} <span className="text-sm font-normal text-[var(--muted)]">Days</span>
+                        </p>
+                    </div>
 
                     <button
                         onClick={clearHistory}
-                        className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-xs font-semibold uppercase tracking-widest text-red-400 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/10"
+                        className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-xs font-semibold uppercase tracking-widest text-red-400 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/10 flex-1 md:flex-none h-full self-stretch flex items-center justify-center"
                     >
-                        Clear Record
+                        <span className="whitespace-nowrap">Clear Record</span>
                     </button>
                 </div>
             </div>
+
+            <section className="flex flex-col gap-4">
+                <p className="text-xs tracking-widest text-[var(--muted)] uppercase">
+                    Typing Journey (Current Year)
+                </p>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+                    <ActivityGraph history={history} />
+                </div>
+            </section>
 
             <section className="flex flex-col gap-4">
                 <p className="text-xs tracking-widest text-[var(--muted)] uppercase">
