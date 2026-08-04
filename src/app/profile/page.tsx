@@ -12,13 +12,11 @@ export default function ProfilePage() {
     const [isEditing, setIsEditing] = useState(false);
     const [tempName, setTempName] = useState("");
 
-    // Avoid hydration mismatch
+    // Sync mounted status on client
     useEffect(() => {
         setMounted(true);
         setTempName(useProfileStore.getState().username);
     }, []);
-
-    if (!mounted) return null; // Avoid rendering mismatched UI during SSR
 
     const handleSaveName = () => {
         if (tempName.trim()) {

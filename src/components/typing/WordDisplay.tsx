@@ -2,10 +2,12 @@
 
 import { useRef, useEffect, useState } from "react";
 import { useTypingStore } from "@/store/typingStore";
+import { useSettingsStore } from "@/store/settingsStore";
 
 export default function WordDisplay() {
   const { words, currentWordIndex, currentCharIndex, status } =
     useTypingStore();
+  const { caretStyle, smoothCaret, fontFamily } = useSettingsStore();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const activeCharRef = useRef<HTMLSpanElement>(null);
@@ -121,12 +123,40 @@ export default function WordDisplay() {
                 {wordState.chars.map((charState, charIndex) => {
                   const isCurrentChar =
                     isCurrentWord && charIndex === currentCharIndex;
+                  const fontClass =
+                    fontFamily === "inter"
+                      ? "font-sans"
+                      : fontFamily === "courier"
+                      ? "font-serif"
+                      : "font-mono";
+
+                  const renderCaretElement = () => {
+                    if (caretStyle === "off" || status === "finished") return null;
+
+                    const transitionClass = smoothCaret ? "transition-all duration-150" : "";
+                    const animClass = !smoothCaret ? "animate-pulse" : "";
+
+                    if (caretStyle === "block") {
+                      return (
+                        <span className={`absolute inset-0 bg-[color-mix(in_srgb,var(--accent)_30%,transparent)] border-b-2 border-[var(--accent)] rounded-sm ${transitionClass} ${animClass}`} />
+                      );
+                    }
+                    if (caretStyle === "underline") {
+                      return (
+                        <span className={`absolute inset-x-0 -bottom-1 h-[4px] bg-[var(--accent)] dark:shadow-[0_0_10px_var(--accent)] rounded-full ${transitionClass} ${animClass}`} />
+                      );
+                    }
+                    // "line"
+                    return (
+                      <span className={`absolute top-0 -left-1 h-full w-1 rounded-full bg-[var(--accent)] dark:shadow-[0_0_10px_var(--accent)] ${transitionClass} ${animClass}`} />
+                    );
+                  };
 
                   return (
                     <span
                       key={charIndex}
                       ref={isCurrentChar ? activeCharRef : null}
-                      className={`relative font-mono font-bold leading-none tracking-wide transition-all duration-150 ${
+                      className={`relative ${fontClass} font-bold leading-none tracking-wide transition-all duration-150 ${
                         isRunning 
                           ? "text-4xl md:text-5xl" 
                           : "text-xl"
@@ -142,14 +172,8 @@ export default function WordDisplay() {
                                 : "text-[var(--pending)]"
                       }`}
                     >
-                      {/* Active Cyber Cursor Underline */}
-                      {isCurrentChar && status !== "finished" && (
-                        isRunning ? (
-                          <span className="absolute inset-x-0 -bottom-2 h-[4px] bg-[var(--accent)] dark:shadow-[0_0_12px_var(--accent)] animate-pulse rounded-full" />
-                        ) : (
-                          <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
-                        )
-                      )}
+                      {/* Dynamic Custom Caret */}
+                      {isCurrentChar && renderCaretElement()}
                       {charState.char}
                     </span>
                   );
@@ -158,18 +182,13 @@ export default function WordDisplay() {
                 {/* Cursor space block at end of current word */}
                 {isCurrentWord &&
                   currentCharIndex === wordState.chars.length &&
-                  status !== "finished" && (
+                  status !== "finished" &&
+                  caretStyle !== "off" && (
                     <span
                       ref={activeCharRef}
-                      className={
-                        isRunning
-                          ? "ml-1 inline-block w-4 h-8 bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] border-b-2 border-[var(--accent)] dark:shadow-[0_0_8px_color-mix(in_srgb,var(--accent)_30%,transparent)] animate-pulse rounded-sm"
-                          : "relative inline-block w-1"
-                      }
+                      className="relative inline-block w-2 h-8"
                     >
-                      {!isRunning && (
-                        <span className="animate-blink absolute top-0.5 -left-0.5 h-5 w-0.5 rounded-full bg-[var(--accent)]" />
-                      )}
+                      <span className="absolute top-0 -left-1 h-full w-1 rounded-full bg-[var(--accent)] dark:shadow-[0_0_10px_var(--accent)] animate-pulse" />
                     </span>
                   )}
               </div>

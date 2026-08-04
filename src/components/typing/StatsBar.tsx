@@ -1,6 +1,7 @@
 "use client";
 
 import { useTypingStore } from "@/store/typingStore";
+import { useSettingsStore } from "@/store/settingsStore";
 
 interface StatItemProps {
   label: string;
@@ -27,12 +28,15 @@ function StatItem({ label, value, highlight }: StatItemProps) {
 
 export default function StatsBar() {
   const { wpm, accuracy, timeLeft, mistakes, status } = useTypingStore();
+  const { blindMode } = useSettingsStore();
+
+  const isBlind = status === "running" && blindMode;
 
   return (
     <div className="flex items-center justify-center gap-10 py-4">
-      <StatItem label="WPM" value={wpm} highlight={wpm > 0} />
+      <StatItem label="WPM" value={isBlind ? "-" : wpm} highlight={!isBlind && wpm > 0} />
       <div className="h-10 w-px bg-[var(--border)]" />
-      <StatItem label="Accuracy" value={`${accuracy}%`} />
+      <StatItem label="Accuracy" value={isBlind ? "-" : `${accuracy}%`} />
       <div className="h-10 w-px bg-[var(--border)]" />
       <StatItem
         label="Time"
@@ -40,7 +44,7 @@ export default function StatsBar() {
         highlight={status === "running" && timeLeft <= 5}
       />
       <div className="h-10 w-px bg-[var(--border)]" />
-      <StatItem label="Mistakes" value={mistakes} highlight={mistakes > 0} />
+      <StatItem label="Mistakes" value={isBlind ? "-" : mistakes} highlight={!isBlind && mistakes > 0} />
     </div>
   );
 }

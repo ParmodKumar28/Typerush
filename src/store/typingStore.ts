@@ -9,6 +9,8 @@ import {
 import { generateWords } from "@/utils/generateWords";
 import { calculateWpm, calculateAccuracy } from "@/utils/calculateWpm";
 import { useProfileStore } from "./profileStore";
+import { useSettingsStore } from "./settingsStore";
+import { playKeyClick } from "@/utils/soundEffects";
 
 type LastInputStatus = "idle" | "correct" | "wrong";
 
@@ -176,11 +178,17 @@ export const useTypingStore = create<TypingStore>((set, get) => ({
     const currentWord = words[currentWordIndex];
     if (!currentWord) return;
 
+    const settings = useSettingsStore.getState();
+
     if (key === "Backspace") {
       if (currentCharIndex > 0) {
         const newWords = [...words];
         const prevCharIndex = currentCharIndex - 1;
         newWords[currentWordIndex].chars[prevCharIndex].status = "pending";
+
+        if (settings.soundEnabled) {
+          playKeyClick(settings.soundPreset, settings.soundVolume, false);
+        }
 
         set({
           words: newWords,
@@ -193,6 +201,10 @@ export const useTypingStore = create<TypingStore>((set, get) => ({
 
     if (key === " ") {
       if (currentCharIndex === 0) return;
+
+      if (settings.soundEnabled) {
+        playKeyClick(settings.soundPreset, settings.soundVolume, false);
+      }
 
       set({
         currentWordIndex: currentWordIndex + 1,
@@ -208,6 +220,29 @@ export const useTypingStore = create<TypingStore>((set, get) => ({
     if (!expectedChar) return;
 
     const isCorrect = key === expectedChar.char;
+
+    if (settings.soundEnabled) {
+      playKeyClick(settings.soundPreset, settings.soundVolume, !isCorrect);
+    }
+
+    // If Strict Mode is ON and key is wrong, record mistake but do not advance index
+    if (!isCorrect && settings.strictMode) {
+      const newWords = [...words];
+      newWords[currentWordIndex].chars[currentCharIndex].status = "wrong";
+      const newMistakes = mistakes + 1;
+      const newTotalChars = totalTypedChars + 1;
+      const newAccuracy = calculateAccuracy(correctChars, newTotalChars);
+
+      set({
+        words: newWords,
+        mistakes: newMistakes,
+        totalTypedChars: newTotalChars,
+        accuracy: newAccuracy,
+        lastInputStatus: "wrong",
+      });
+      return;
+    }
+
     const newWords = [...words];
 
     newWords[currentWordIndex].chars[currentCharIndex].status = isCorrect

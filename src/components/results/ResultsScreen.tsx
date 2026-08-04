@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { useTypingStore } from "@/store/typingStore";
+import { useSettingsStore } from "@/store/settingsStore";
+import { playVictorySound } from "@/utils/soundEffects";
 import { IconRefresh } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import WpmGraph from "./WpmGraph";
@@ -20,6 +23,13 @@ function getMotivationalMessage(wpm: number): string {
 
 export default function ResultsScreen({ onRetry }: Props) {
   const { result } = useTypingStore();
+  const { soundEnabled, soundVolume } = useSettingsStore();
+
+  useEffect(() => {
+    if (result && soundEnabled) {
+      playVictorySound(result.wpm, soundVolume);
+    }
+  }, [result, soundEnabled, soundVolume]);
 
   if (!result) return null;
 

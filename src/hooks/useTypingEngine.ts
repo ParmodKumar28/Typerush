@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useRef } from "react";
 import { useTypingStore } from "@/store/typingStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import { useTimer } from "./useTimer";
 import { useTypingSounds } from "./useTypingSounds";
 
@@ -9,14 +10,14 @@ export function useTypingEngine() {
   const handleInput = useTypingStore((state) => state.handleInput);
   const resetTest = useTypingStore((state) => state.resetTest);
   const status = useTypingStore((state) => state.status);
-  const soundEnabled = useTypingStore((state) => state.soundEnabled);
   const lastInputStatus = useTypingStore((state) => state.lastInputStatus);
+  const { quickRestart } = useSettingsStore();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const prevStatusRef = useRef(status);
   const prevInputStatusRef = useRef(lastInputStatus);
 
-  const { playKey, playWrong, playComplete } = useTypingSounds(soundEnabled);
+  const { playKey, playWrong, playComplete } = useTypingSounds();
 
   useTimer();
 
@@ -34,6 +35,16 @@ export function useTypingEngine() {
     (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
 
+      // Handle Quick Restart hotkey
+      if (
+        (quickRestart === "tab" && e.key === "Tab") ||
+        (quickRestart === "esc" && e.key === "Escape")
+      ) {
+        e.preventDefault();
+        resetTest();
+        return;
+      }
+
       const ignoredKeys = [
         "Shift",
         "Alt",
@@ -41,33 +52,19 @@ export function useTypingEngine() {
         "Meta",
         "CapsLock",
         "Tab",
+        "Escape",
       ];
       if (ignoredKeys.includes(e.key)) return;
 
       handleInput(e.key);
     },
-    [handleInput]
+    [handleInput, resetTest, quickRestart]
   );
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
-
-  useEffect(() => {
-    if (
-      prevInputStatusRef.current !== lastInputStatus &&
-      lastInputStatus !== "idle"
-    ) {
-      if (lastInputStatus === "correct") {
-        playKey();
-      } else if (lastInputStatus === "wrong") {
-        playWrong();
-      }
-    }
-
-    prevInputStatusRef.current = lastInputStatus;
-  }, [lastInputStatus, playKey, playWrong]);
 
   useEffect(() => {
     if (prevStatusRef.current !== "finished" && status === "finished") {

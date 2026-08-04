@@ -39,9 +39,7 @@ export default function HomePage() {
         {words.length ? (
           <WordDisplay />
         ) : (
-          <div className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
-            Loading words...
-          </div>
+          <div className="h-[180px] w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 animate-pulse" />
         )}
       </div>
 

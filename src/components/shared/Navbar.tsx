@@ -11,6 +11,7 @@ import { useTypingStore } from "@/store/typingStore";
 const navLinks = [
   { label: "Play", href: "/" },
   { label: "Profile", href: "/profile" },
+  { label: "Settings", href: "/settings" },
 ];
 
 export default function Navbar() {
