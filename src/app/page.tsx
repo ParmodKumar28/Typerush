@@ -14,6 +14,8 @@ export default function HomePage() {
   const words = useTypingStore((state) => state.words);
   const initializeTest = useTypingStore((state) => state.initializeTest);
 
+  const startTest = useTypingStore((state) => state.startTest);
+
   const { handleReset } = useTypingEngine();
   const hasInitializedRef = useRef(false);
 
@@ -29,8 +31,8 @@ export default function HomePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 py-12">
-      <ModeSelector />
+    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-8 px-6 py-12">
+      {status === "idle" && <ModeSelector />}
       <StatsBar />
 
       <div className="w-full">
@@ -43,7 +45,26 @@ export default function HomePage() {
         )}
       </div>
 
-      <RestartButton />
+      {status === "running" && (
+        <button
+          onClick={handleReset}
+          className="group flex items-center gap-2 rounded-full border border-red-500/20 bg-red-950/10 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest text-red-400 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/20 cursor-pointer"
+        >
+          Stop Test
+        </button>
+      )}
+
+      {status === "idle" && (
+        <div className="flex items-center gap-4 animate-fade-in">
+          <button
+            onClick={startTest}
+            className="group flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-black transition-all duration-200 hover:bg-transparent hover:text-[var(--accent)] cursor-pointer"
+          >
+            Start Test
+          </button>
+          <RestartButton />
+        </div>
+      )}
     </div>
   );
 }

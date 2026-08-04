@@ -15,7 +15,7 @@ export default function RestartButton() {
         size={16}
         className="transition-transform duration-300 group-hover:rotate-180"
       />
-      Restart
+      Refresh Words
     </button>
   );
 }
