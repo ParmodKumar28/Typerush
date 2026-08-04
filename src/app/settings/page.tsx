@@ -107,6 +107,12 @@ export default function SettingsPage() {
     reader.readAsText(file);
   };
 
+  const activeTheme = mounted ? theme : "dark";
+  const activeSoundPreset = mounted ? soundPreset : "mechanical";
+  const activeCaretStyle = mounted ? caretStyle : "line";
+  const activeFontFamily = mounted ? fontFamily : "jetbrains";
+  const activeQuickRestart = mounted ? quickRestart : "tab";
+
   return (
     <div className="min-h-screen bg-[var(--background)] py-10 px-6 transition-colors">
       <div className="mx-auto max-w-6xl flex flex-col gap-10">
@@ -137,6 +143,7 @@ export default function SettingsPage() {
               </div>
               <button
                 onClick={() => setSoundEnabled(!soundEnabled)}
+                suppressHydrationWarning
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                   soundEnabled ? "bg-[var(--accent)]" : "bg-[var(--border)]"
                 }`}
@@ -195,8 +202,9 @@ export default function SettingsPage() {
                           setSoundPreset(preset);
                           playKeyClick(preset, soundVolume);
                         }}
+                        suppressHydrationWarning
                         className={`capitalize rounded-xl border p-3 text-xs font-semibold transition ${
-                          soundPreset === preset
+                          activeSoundPreset === preset
                             ? "border-[var(--accent)] bg-color-mix(in_srgb,var(--accent)_10%,transparent) text-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
                         }`}
@@ -229,11 +237,12 @@ export default function SettingsPage() {
                   { id: "system", label: "System", icon: IconDeviceDesktop },
                 ].map((t) => {
                   const Icon = t.icon;
-                  const isActive = theme === t.id;
+                  const isActive = activeTheme === t.id;
                   return (
                     <button
                       key={t.id}
                       onClick={() => setTheme(t.id)}
+                      suppressHydrationWarning
                       className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition ${
                         isActive
                           ? "border-[var(--accent)] bg-color-mix(in_srgb,var(--accent)_10%,transparent) text-[var(--accent)]"
@@ -260,8 +269,9 @@ export default function SettingsPage() {
                   <button
                     key={f.id}
                     onClick={() => setFontFamily(f.id as FontFamily)}
+                    suppressHydrationWarning
                     className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-3 text-xs font-semibold transition ${
-                      fontFamily === f.id
+                      activeFontFamily === f.id
                         ? "border-[var(--accent)] bg-color-mix(in_srgb,var(--accent)_10%,transparent) text-[var(--accent)]"
                         : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
@@ -281,8 +291,9 @@ export default function SettingsPage() {
                   <button
                     key={style}
                     onClick={() => setCaretStyle(style)}
+                    suppressHydrationWarning
                     className={`capitalize rounded-xl border p-3 text-xs font-semibold transition ${
-                      caretStyle === style
+                      activeCaretStyle === style
                         ? "border-[var(--accent)] bg-color-mix(in_srgb,var(--accent)_10%,transparent) text-[var(--accent)]"
                         : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
@@ -294,7 +305,7 @@ export default function SettingsPage() {
             </div>
 
             {/* Smooth Caret */}
-            {caretStyle !== "off" && (
+            {activeCaretStyle !== "off" && (
               <div className="flex items-center justify-between border-t border-[var(--border)] pt-4">
                 <div>
                   <p className="font-semibold text-[var(--foreground)]">Smooth Caret Animation</p>
@@ -302,6 +313,7 @@ export default function SettingsPage() {
                 </div>
                 <button
                   onClick={() => setSmoothCaret(!smoothCaret)}
+                  suppressHydrationWarning
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                     smoothCaret ? "bg-[var(--accent)]" : "bg-[var(--border)]"
                   }`}
@@ -340,8 +352,9 @@ export default function SettingsPage() {
                   <button
                     key={k.id}
                     onClick={() => setQuickRestart(k.id as QuickRestart)}
+                    suppressHydrationWarning
                     className={`rounded-xl border p-3 text-xs font-semibold transition ${
-                      quickRestart === k.id
+                      activeQuickRestart === k.id
                         ? "border-[var(--accent)] bg-color-mix(in_srgb,var(--accent)_10%,transparent) text-[var(--accent)]"
                         : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
