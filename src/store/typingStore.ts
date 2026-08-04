@@ -8,6 +8,7 @@ import {
 } from "@/types";
 import { generateWords } from "@/utils/generateWords";
 import { calculateWpm, calculateAccuracy } from "@/utils/calculateWpm";
+import { useProfileStore } from "./profileStore";
 
 type LastInputStatus = "idle" | "correct" | "wrong";
 
@@ -120,6 +121,8 @@ export const useTypingStore = create<TypingStore>((set, get) => ({
       timestamp: Date.now(),
       wpmTimeline,
     };
+
+    useProfileStore.getState().addResult(result);
 
     set({
       status: "finished",
