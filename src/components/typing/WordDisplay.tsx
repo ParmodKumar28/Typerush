@@ -43,17 +43,17 @@ export default function WordDisplay() {
 
   return (
     <div
-      className={`relative w-full cursor-text rounded-2xl border transition-all duration-500 ${
+      className={`relative w-full cursor-text rounded-3xl transition-all duration-500 ${
         isRunning 
-          ? "border-[color-mix(in_srgb,var(--accent)_15%,var(--border))] dark:border-transparent bg-[var(--surface)] p-10 shadow-[0_15px_50px_rgba(0,0,0,0.02)] dark:shadow-[0_0_50px_color-mix(in_srgb,var(--accent)_8%,transparent),inset_0_0_30px_color-mix(in_srgb,var(--accent)_4%,transparent)]" 
-          : "border-[var(--border)] bg-[var(--surface)] p-8"
+          ? "mt-8 md:mt-12 bg-transparent py-8 px-6 drop-shadow-[0_0_40px_color-mix(in_srgb,var(--accent)_8%,transparent)]" 
+          : "bg-transparent py-6 px-6"
       } overflow-hidden`}
       onClick={() => window.focus()}
       style={
         isRunning
           ? {
-              backgroundImage: "linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px)",
-              backgroundSize: "28px 28px",
+              backgroundImage: "linear-gradient(color-mix(in srgb, var(--accent) 2.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 2.5%, transparent) 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
             }
           : undefined
       }
@@ -70,28 +70,28 @@ export default function WordDisplay() {
       {/* Reel Viewport / Word Container */}
       <div
         ref={containerRef}
-        className={`relative transition-all duration-300 ${
+        className={`relative transition-all duration-300 flex items-center justify-center ${
           isRunning 
-            ? "h-[120px] mt-6 flex items-center overflow-hidden" 
-            : "min-h-[140px] h-auto overflow-y-auto"
+            ? "h-[175px] overflow-hidden" 
+            : "min-h-[155px] h-auto overflow-y-auto"
         }`}
         style={
           isRunning
             ? {
                 maskImage:
-                  "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)",
+                  "linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%)",
                 WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%)",
+                  "linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%)",
               }
             : undefined
         }
       >
         {/* Words Reel / Paragraph */}
         <div
-          className={`transition-transform duration-250 ease-[cubic-bezier(0.1,0.85,0.25,1)] will-change-transform ${
+          className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] transform-gpu will-change-transform flex items-center ${
             isRunning 
-              ? "flex flex-row items-center gap-x-6 whitespace-nowrap" 
-              : "flex flex-wrap gap-x-3 gap-y-4"
+              ? "flex-row gap-x-7 whitespace-nowrap" 
+              : "flex-wrap gap-x-4 gap-y-4"
           }`}
           style={
             isRunning
@@ -108,11 +108,11 @@ export default function WordDisplay() {
             return (
               <div
                 key={wordIndex}
-                className={`relative flex items-center transition-all duration-200 ${
+                className={`relative flex items-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isRunning
                     ? `py-2 ${
                         isCurrentWord 
-                          ? "opacity-100 scale-[1.08] filter dark:drop-shadow-[0_0_10px_color-mix(in_srgb,var(--accent)_15%,transparent)]" 
+                          ? "opacity-100 scale-[1.07] filter dark:drop-shadow-[0_0_12px_color-mix(in_srgb,var(--accent)_20%,transparent)]" 
                           : isPastWord 
                             ? "opacity-25" 
                             : "opacity-45"
@@ -156,15 +156,15 @@ export default function WordDisplay() {
                     <span
                       key={charIndex}
                       ref={isCurrentChar ? activeCharRef : null}
-                      className={`relative ${fontClass} font-bold leading-none tracking-wide transition-all duration-150 ${
+                      className={`relative ${fontClass} font-bold leading-none tracking-wide transition-all duration-200 ${
                         isRunning 
-                          ? "text-4xl md:text-5xl" 
-                          : "text-xl"
+                          ? "text-[2.6rem] sm:text-5xl md:text-[3.6rem] lg:text-7xl" 
+                          : "text-xl sm:text-2xl md:text-[1.75rem]"
                       } ${
                         charState.status === "correct"
                           ? "text-[var(--correct)] dark:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--correct)_60%,transparent)]"
                           : charState.status === "wrong"
-                            ? "text-[var(--wrong)] bg-[color-mix(in_srgb,var(--wrong)_10%,transparent)] px-0.5 rounded shadow-[inset_0_0_4px_color-mix(in_srgb,var(--wrong)_20%,transparent)]"
+                            ? "text-[var(--wrong)] bg-[color-mix(in_srgb,var(--wrong)_10%,transparent)] px-0.5 rounded shadow-[inset_0_0_5px_color-mix(in_srgb,var(--wrong)_20%,transparent)]"
                             : isPastWord
                               ? "text-[var(--wrong)]"
                               : isCurrentWord && charIndex < currentCharIndex

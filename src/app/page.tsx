@@ -31,7 +31,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-8 px-6 py-12">
+    <div className="mx-auto flex w-full max-w-[1550px] flex-col items-center gap-8 px-6 py-10">
       {status === "idle" && <ModeSelector />}
       <StatsBar />
 
@@ -39,18 +39,9 @@ export default function HomePage() {
         {words.length ? (
           <WordDisplay />
         ) : (
-          <div className="h-[180px] w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 animate-pulse" />
+          <div className="h-[135px] w-full bg-transparent p-6 animate-pulse" />
         )}
       </div>
-
-      {status === "running" && (
-        <button
-          onClick={finishTest}
-          className="group flex items-center gap-2 rounded-full border border-red-500/20 bg-red-950/10 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest text-red-400 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/20 cursor-pointer"
-        >
-          Stop Test
-        </button>
-      )}
 
       {status === "idle" && (
         <div className="flex items-center gap-4 animate-fade-in">

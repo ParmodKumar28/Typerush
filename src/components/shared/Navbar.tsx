@@ -25,7 +25,7 @@ export default function Navbar() {
 
   return (
     <nav className="w-full border-b border-[var(--border)] bg-[var(--background)]">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-[1550px] items-center justify-between px-6">
         {/* Logo */}
         <Link href="/" className="group flex items-center gap-2" onClick={resetTest}>
           <LogoIcon

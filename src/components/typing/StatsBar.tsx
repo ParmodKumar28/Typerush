@@ -2,6 +2,7 @@
 
 import { useTypingStore } from "@/store/typingStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { IconPlayerStop } from "@tabler/icons-react";
 
 interface StatItemProps {
   label: string;
@@ -27,13 +28,13 @@ function StatItem({ label, value, highlight }: StatItemProps) {
 }
 
 export default function StatsBar() {
-  const { wpm, accuracy, timeLeft, mistakes, status } = useTypingStore();
+  const { wpm, accuracy, timeLeft, mistakes, status, finishTest } = useTypingStore();
   const { blindMode } = useSettingsStore();
 
   const isBlind = status === "running" && blindMode;
 
   return (
-    <div className="flex items-center justify-center gap-10 py-4">
+    <div className="flex items-center justify-center gap-8 md:gap-10 py-4">
       <StatItem label="WPM" value={isBlind ? "-" : wpm} highlight={!isBlind && wpm > 0} />
       <div className="h-10 w-px bg-[var(--border)]" />
       <StatItem label="Accuracy" value={isBlind ? "-" : `${accuracy}%`} />
@@ -45,6 +46,19 @@ export default function StatsBar() {
       />
       <div className="h-10 w-px bg-[var(--border)]" />
       <StatItem label="Mistakes" value={isBlind ? "-" : mistakes} highlight={!isBlind && mistakes > 0} />
+
+      {status === "running" && (
+        <>
+          <div className="h-10 w-px bg-[var(--border)]" />
+          <button
+            onClick={finishTest}
+            title="Stop Test & View Current Results"
+            className="flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-950/20 px-3.5 py-1.5 text-xs font-semibold text-red-400 transition-all duration-200 hover:border-red-500/60 hover:bg-red-500/20 cursor-pointer"
+          >
+            <IconPlayerStop size={13} /> Stop
+          </button>
+        </>
+      )}
     </div>
   );
 }
