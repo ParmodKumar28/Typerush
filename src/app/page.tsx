@@ -13,8 +13,8 @@ export default function HomePage() {
   const status = useTypingStore((state) => state.status);
   const words = useTypingStore((state) => state.words);
   const initializeTest = useTypingStore((state) => state.initializeTest);
-
   const startTest = useTypingStore((state) => state.startTest);
+  const finishTest = useTypingStore((state) => state.finishTest);
 
   const { handleReset } = useTypingEngine();
   const hasInitializedRef = useRef(false);
@@ -47,7 +47,7 @@ export default function HomePage() {
 
       {status === "running" && (
         <button
-          onClick={handleReset}
+          onClick={finishTest}
           className="group flex items-center gap-2 rounded-full border border-red-500/20 bg-red-950/10 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest text-red-400 transition-all duration-200 hover:border-red-500/40 hover:bg-red-500/20 cursor-pointer"
         >
           Stop Test

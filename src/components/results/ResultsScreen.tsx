@@ -1,9 +1,8 @@
 "use client";
 
 import { useTypingStore } from "@/store/typingStore";
-import { IconRefresh, IconChartBar } from "@tabler/icons-react";
+import { IconRefresh } from "@tabler/icons-react";
 import { motion } from "framer-motion";
-import Link from "next/link";
 import WpmGraph from "./WpmGraph";
 
 interface Props {
@@ -135,14 +134,6 @@ export default function ResultsScreen({ onRetry }: Props) {
           <IconRefresh size={16} />
           Try Again
         </button>
-
-        <Link
-          href="/leaderboard"
-          className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-8 py-3 text-sm font-medium text-[var(--foreground)] transition-all duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)]"
-        >
-          <IconChartBar size={16} />
-          View Leaderboard
-        </Link>
       </motion.div>
     </div>
   );

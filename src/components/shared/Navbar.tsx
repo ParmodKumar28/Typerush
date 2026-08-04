@@ -4,11 +4,10 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconKeyboard, IconSun, IconMoon, IconCode } from "@tabler/icons-react";
+import { IconKeyboard, IconSun, IconMoon } from "@tabler/icons-react";
 
 const navLinks = [
   { label: "Play", href: "/" },
-  { label: "Leaderboard", href: "/leaderboard" },
   { label: "Profile", href: "/profile" },
 ];
 
@@ -69,17 +68,6 @@ export default function Navbar() {
               <IconMoon size={18} />
             )}
           </button>
-
-          {/* GitHub */}
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg p-2 text-[var(--muted)] transition-all duration-200 hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
-            aria-label="GitHub"
-          >
-            <IconCode size={18} />
-          </a>
         </div>
       </div>
     </nav>
