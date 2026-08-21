@@ -2,7 +2,14 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useTheme } from "next-themes";
-import { useSettingsStore, SoundPreset, CaretStyle, FontFamily, QuickRestart } from "@/store/settingsStore";
+import {
+  useSettingsStore,
+  SoundPreset,
+  CaretStyle,
+  FontFamily,
+  QuickRestart,
+  SettingsConfig,
+} from "@/store/settingsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { playKeyClick } from "@/utils/soundEffects";
 import {
@@ -23,7 +30,7 @@ import {
 export default function SettingsPage() {
   const [mounted, setMounted] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
-  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [importStatus, setImportStatus] = useState<{ message: string; isError: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { theme, setTheme } = useTheme();
@@ -47,6 +54,7 @@ export default function SettingsPage() {
     setQuickRestart,
     setBlindMode,
     setStrictMode,
+    updateSettings,
     resetSettings,
   } = useSettingsStore();
 
@@ -66,11 +74,26 @@ export default function SettingsPage() {
   };
 
   const handleExportData = () => {
+    const settings: SettingsConfig & { theme?: string } = {
+      soundEnabled,
+      soundVolume,
+      soundPreset,
+      caretStyle,
+      smoothCaret,
+      fontFamily,
+      quickRestart,
+      blindMode,
+      strictMode,
+      theme: activeTheme,
+    };
+
     const data = {
       username,
+      settings,
       history,
       exportedAt: new Date().toISOString(),
     };
+
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -87,19 +110,116 @@ export default function SettingsPage() {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const parsed = JSON.parse(event.target?.result as string);
-        if (parsed && Array.isArray(parsed.history)) {
-          if (parsed.username) setUsername(parsed.username);
-          useProfileStore.setState({ history: parsed.history });
-          setImportStatus("Data imported successfully!");
-          setTimeout(() => setImportStatus(null), 3000);
+        const raw = event.target?.result as string;
+        const parsed = JSON.parse(raw);
+
+        // Accept direct root or Zustand persisted payload (state object)
+        const root = parsed?.state || parsed;
+
+        let importedSettingsCount = 0;
+        let importedHistoryCount = 0;
+        let importedUsername = false;
+
+        // Check for settings payload either nested under `settings` or directly on root
+        const settingsSource =
+          root?.settings && typeof root.settings === "object"
+            ? root.settings
+            : root;
+
+        if (settingsSource && typeof settingsSource === "object") {
+          const newSettings: Partial<SettingsConfig> = {};
+
+          if (typeof settingsSource.soundEnabled === "boolean") {
+            newSettings.soundEnabled = settingsSource.soundEnabled;
+            importedSettingsCount++;
+          }
+          if (typeof settingsSource.soundVolume === "number" && !isNaN(settingsSource.soundVolume)) {
+            newSettings.soundVolume = Math.max(0, Math.min(1, settingsSource.soundVolume));
+            importedSettingsCount++;
+          }
+          if (["mechanical", "typewriter", "soft"].includes(settingsSource.soundPreset)) {
+            newSettings.soundPreset = settingsSource.soundPreset;
+            importedSettingsCount++;
+          }
+          if (["line", "block", "underline", "off"].includes(settingsSource.caretStyle)) {
+            newSettings.caretStyle = settingsSource.caretStyle;
+            importedSettingsCount++;
+          }
+          if (typeof settingsSource.smoothCaret === "boolean") {
+            newSettings.smoothCaret = settingsSource.smoothCaret;
+            importedSettingsCount++;
+          }
+          if (["jetbrains", "inter", "roboto", "courier"].includes(settingsSource.fontFamily)) {
+            newSettings.fontFamily = settingsSource.fontFamily;
+            importedSettingsCount++;
+          }
+          if (["tab", "esc", "off"].includes(settingsSource.quickRestart)) {
+            newSettings.quickRestart = settingsSource.quickRestart;
+            importedSettingsCount++;
+          }
+          if (typeof settingsSource.blindMode === "boolean") {
+            newSettings.blindMode = settingsSource.blindMode;
+            importedSettingsCount++;
+          }
+          if (typeof settingsSource.strictMode === "boolean") {
+            newSettings.strictMode = settingsSource.strictMode;
+            importedSettingsCount++;
+          }
+
+          if (Object.keys(newSettings).length > 0) {
+            updateSettings(newSettings);
+          }
+
+          // Import theme if present
+          if (
+            typeof settingsSource.theme === "string" &&
+            ["dark", "light", "system"].includes(settingsSource.theme)
+          ) {
+            setTheme(settingsSource.theme);
+            importedSettingsCount++;
+          }
+        }
+
+        // Import username if present
+        if (typeof root?.username === "string" && root.username.trim().length > 0) {
+          setUsername(root.username.trim());
+          importedUsername = true;
+        }
+
+        // Import history if present
+        if (Array.isArray(root?.history)) {
+          useProfileStore.setState({ history: root.history });
+          importedHistoryCount = root.history.length;
+        }
+
+        if (importedSettingsCount > 0 || importedHistoryCount > 0 || importedUsername) {
+          const parts: string[] = [];
+          if (importedSettingsCount > 0) parts.push("Settings");
+          if (importedUsername) parts.push("Profile");
+          if (importedHistoryCount > 0) parts.push(`${importedHistoryCount} test record${importedHistoryCount === 1 ? "" : "s"}`);
+
+          setImportStatus({
+            message: `Successfully imported: ${parts.join(", ")}!`,
+            isError: false,
+          });
+          setTimeout(() => setImportStatus(null), 4000);
         } else {
-          setImportStatus("Invalid backup file format.");
-          setTimeout(() => setImportStatus(null), 3000);
+          setImportStatus({
+            message: "Invalid backup format: No valid settings or history found.",
+            isError: true,
+          });
+          setTimeout(() => setImportStatus(null), 4000);
         }
       } catch {
-        setImportStatus("Failed to parse backup file.");
-        setTimeout(() => setImportStatus(null), 3000);
+        setImportStatus({
+          message: "Failed to parse backup file. Please provide a valid JSON file.",
+          isError: true,
+        });
+        setTimeout(() => setImportStatus(null), 4000);
+      } finally {
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
       }
     };
     reader.readAsText(file);
@@ -418,8 +538,19 @@ export default function SettingsPage() {
             </p>
 
             {importStatus && (
-              <div className="flex items-center gap-2 rounded-xl bg-color-mix(in_srgb,var(--accent)_15%,transparent) p-3 text-xs font-semibold text-[var(--accent)]">
-                <IconCheck size={16} /> {importStatus}
+              <div
+                className={`flex items-center gap-2 rounded-xl p-3 text-xs font-semibold ${
+                  importStatus.isError
+                    ? "border border-red-500/30 bg-red-500/10 text-red-400"
+                    : "border border-[var(--accent)]/30 bg-color-mix(in_srgb,var(--accent)_15%,transparent) text-[var(--accent)]"
+                }`}
+              >
+                {importStatus.isError ? (
+                  <IconAlertTriangle size={16} />
+                ) : (
+                  <IconCheck size={16} />
+                )}
+                {importStatus.message}
               </div>
             )}
 

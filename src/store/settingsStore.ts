@@ -6,7 +6,7 @@ export type CaretStyle = "line" | "block" | "underline" | "off";
 export type FontFamily = "jetbrains" | "inter" | "roboto" | "courier";
 export type QuickRestart = "tab" | "esc" | "off";
 
-interface SettingsState {
+export interface SettingsConfig {
   // Audio
   soundEnabled: boolean;
   soundVolume: number;
@@ -21,7 +21,9 @@ interface SettingsState {
   quickRestart: QuickRestart;
   blindMode: boolean;
   strictMode: boolean;
+}
 
+interface SettingsState extends SettingsConfig {
   // Actions
   setSoundEnabled: (enabled: boolean) => void;
   setSoundVolume: (volume: number) => void;
@@ -35,19 +37,20 @@ interface SettingsState {
   setBlindMode: (blind: boolean) => void;
   setStrictMode: (strict: boolean) => void;
 
+  updateSettings: (settings: Partial<SettingsConfig>) => void;
   resetSettings: () => void;
 }
 
-const defaultSettings = {
+const defaultSettings: SettingsConfig = {
   soundEnabled: true,
   soundVolume: 0.5,
-  soundPreset: "mechanical" as SoundPreset,
+  soundPreset: "mechanical",
 
-  caretStyle: "line" as CaretStyle,
+  caretStyle: "line",
   smoothCaret: true,
-  fontFamily: "jetbrains" as FontFamily,
+  fontFamily: "jetbrains",
 
-  quickRestart: "tab" as QuickRestart,
+  quickRestart: "tab",
   blindMode: false,
   strictMode: false,
 };
@@ -69,6 +72,7 @@ export const useSettingsStore = create<SettingsState>()(
       setBlindMode: (blindMode) => set({ blindMode }),
       setStrictMode: (strictMode) => set({ strictMode }),
 
+      updateSettings: (newSettings) => set((state) => ({ ...state, ...newSettings })),
       resetSettings: () => set({ ...defaultSettings }),
     }),
     {
