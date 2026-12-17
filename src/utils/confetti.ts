@@ -41,8 +41,9 @@ export function triggerConfetti(mode: "subtle" | "pro-best" = "subtle") {
   }> = [];
 
   for (let i = 0; i < particleCount; i++) {
-    const angle = (Math.random() * 0.8 - 0.4) - Math.PI / 2; // Upward stream
-    const speed = mode === "pro-best" ? Math.random() * 10 + 6 : Math.random() * 6 + 4;
+    const angle = Math.random() * 0.8 - 0.4 - Math.PI / 2; // Upward stream
+    const speed =
+      mode === "pro-best" ? Math.random() * 10 + 6 : Math.random() * 6 + 4;
     particles.push({
       x: width * 0.5 + (Math.random() * 120 - 60),
       y: height * 0.45,
@@ -52,12 +53,12 @@ export function triggerConfetti(mode: "subtle" | "pro-best" = "subtle") {
       color: colors[Math.floor(Math.random() * colors.length)],
       opacity: 1,
       life: 0,
-      maxLife: mode === "pro-best" ? 90 + Math.random() * 30 : 60 + Math.random() * 20,
+      maxLife:
+        mode === "pro-best" ? 90 + Math.random() * 30 : 60 + Math.random() * 20,
     });
   }
 
   const context = ctx;
-
 
   function render() {
     if (!context) return;

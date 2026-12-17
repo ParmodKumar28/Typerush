@@ -5,7 +5,7 @@ import { TestResult } from "@/types";
 interface ProfileState {
   username: string;
   history: TestResult[];
-  
+
   setUsername: (name: string) => void;
   addResult: (result: TestResult) => void;
   clearHistory: () => void;
@@ -16,13 +16,14 @@ export const useProfileStore = create<ProfileState>()(
     (set) => ({
       username: "Guest Typist",
       history: [],
-      
+
       setUsername: (name) => set({ username: name }),
-      
-      addResult: (result) => set((state) => ({ 
-        history: [result, ...state.history] // Keep latest tests at the beginning
-      })),
-      
+
+      addResult: (result) =>
+        set((state) => ({
+          history: [result, ...state.history], // Keep latest tests at the beginning
+        })),
+
       clearHistory: () => set({ history: [] }),
     }),
     {

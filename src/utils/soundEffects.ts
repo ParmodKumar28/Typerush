@@ -5,7 +5,10 @@ let audioCtx: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (AudioContextClass) {
       audioCtx = new AudioContextClass();
     }
@@ -16,7 +19,11 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playKeyClick(preset: SoundPreset, volume: number = 0.5, isError: boolean = false) {
+export function playKeyClick(
+  preset: SoundPreset,
+  volume: number = 0.5,
+  isError: boolean = false
+) {
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -62,7 +69,6 @@ export function playKeyClick(preset: SoundPreset, volume: number = 0.5, isError:
       osc2.start(now);
       osc1.stop(now + 0.06);
       osc2.stop(now + 0.08);
-
     } else if (preset === "typewriter") {
       // Typewriter error: Sharp metallic jam / thunk
       const osc = ctx.createOscillator();
@@ -78,7 +84,6 @@ export function playKeyClick(preset: SoundPreset, volume: number = 0.5, isError:
       gain.connect(masterGain);
       osc.start(now);
       osc.stop(now + 0.07);
-
     } else {
       // Soft error: Muffled low sine bump
       const osc = ctx.createOscillator();
@@ -140,7 +145,6 @@ export function playKeyClick(preset: SoundPreset, volume: number = 0.5, isError:
     noise.stop(now + 0.02);
     osc.start(now);
     osc.stop(now + 0.03);
-
   } else if (preset === "typewriter") {
     // Typewriter metallic clack: sharp transient + metal ring
     const osc = ctx.createOscillator();
@@ -156,7 +160,6 @@ export function playKeyClick(preset: SoundPreset, volume: number = 0.5, isError:
     gain.connect(masterGain);
     osc.start(now);
     osc.stop(now + 0.04);
-
   } else if (preset === "soft") {
     // Soft membrane key tap: low muffled thud
     const osc = ctx.createOscillator();
@@ -181,7 +184,10 @@ export function playVictorySound(wpm: number = 60, volume: number = 0.5) {
 
   const now = ctx.currentTime;
   const masterGain = ctx.createGain();
-  masterGain.gain.setValueAtTime(Math.max(0.01, Math.min(1, volume * 0.7)), now);
+  masterGain.gain.setValueAtTime(
+    Math.max(0.01, Math.min(1, volume * 0.7)),
+    now
+  );
   masterGain.connect(ctx.destination);
 
   // Victory Arpeggio Notes: C5 (523Hz), E5 (659Hz), G5 (784Hz), C6 (1046Hz)
