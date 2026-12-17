@@ -6,7 +6,13 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { playVictorySound, playKeyClick } from "@/utils/soundEffects";
 import { triggerConfetti } from "@/utils/confetti";
-import { IconTrophy, IconTrendingUp, IconTrendingDown, IconMinus, IconRefresh } from "@tabler/icons-react";
+import {
+  IconTrophy,
+  IconTrendingUp,
+  IconTrendingDown,
+  IconMinus,
+  IconRefresh,
+} from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import WpmGraph from "./WpmGraph";
 
@@ -14,7 +20,11 @@ interface Props {
   onRetry: () => void;
 }
 
-function getMotivationalMessage(wpm: number, isBest: boolean, isBetter: boolean): string {
+function getMotivationalMessage(
+  wpm: number,
+  isBest: boolean,
+  isBetter: boolean
+): string {
   if (isBest) return "NEW ALL-TIME PERSONAL BEST! Outstanding speed! 🔥🏆";
   if (isBetter) return "Better than your last run! Great progress! ⚡";
   if (wpm >= 100) return "Top-tier speed! Keep it up! ⚡";
@@ -23,7 +33,7 @@ function getMotivationalMessage(wpm: number, isBest: boolean, isBetter: boolean)
 }
 
 export default function ResultsScreen({ onRetry }: Props) {
-  const { result } = useTypingStore();
+  const { result, stoppedEarly } = useTypingStore();
   const { soundEnabled, soundVolume, soundPreset } = useSettingsStore();
   const history = useProfileStore((state) => state.history);
   const confettiTriggeredRef = useRef(false);
@@ -40,17 +50,21 @@ export default function ResultsScreen({ onRetry }: Props) {
     (t) => t.timeMode === timeMode && t.timestamp !== timestamp
   );
 
-  const lastTest = previousCategoryTests.length
-    ? previousCategoryTests[previousCategoryTests.length - 1]
-    : null;
+  // History is stored newest first.
+  const lastTest = previousCategoryTests[0] ?? null;
 
   const previousBestWpm = previousCategoryTests.length
     ? Math.max(...previousCategoryTests.map((t) => t.wpm))
     : 0;
 
   // Accurate conditions: Only true if there WERE previous tests and this test beat the record/last run
-  const isNewPersonalBest = result !== null && previousCategoryTests.length > 0 && wpm > previousBestWpm;
-  const diffVsLast = result !== null && lastTest ? wpm - lastTest.wpm : null;
+  const isNewPersonalBest =
+    !stoppedEarly &&
+    result !== null &&
+    previousCategoryTests.length > 0 &&
+    wpm > previousBestWpm;
+  const diffVsLast =
+    !stoppedEarly && result !== null && lastTest ? wpm - lastTest.wpm : null;
   const isBetterThanLast = diffVsLast !== null && diffVsLast > 0;
 
   useEffect(() => {
@@ -71,7 +85,15 @@ export default function ResultsScreen({ onRetry }: Props) {
         if (soundEnabled) playKeyClick(soundPreset, soundVolume * 0.5, false);
       }
     }
-  }, [result, isNewPersonalBest, isBetterThanLast, soundEnabled, soundVolume, soundPreset, wpm]);
+  }, [
+    result,
+    isNewPersonalBest,
+    isBetterThanLast,
+    soundEnabled,
+    soundVolume,
+    soundPreset,
+    wpm,
+  ]);
 
   if (!result) return null;
 
@@ -84,7 +106,7 @@ export default function ResultsScreen({ onRetry }: Props) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 md:col-span-2 relative overflow-hidden"
+          className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 md:col-span-2"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium tracking-widest text-[var(--muted)] uppercase">
@@ -94,7 +116,7 @@ export default function ResultsScreen({ onRetry }: Props) {
             {/* Badges */}
             <div className="flex flex-wrap items-center gap-2">
               {isNewPersonalBest && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-500/40 bg-yellow-500/10 px-3 py-1 text-xs font-extrabold text-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.25)] animate-pulse">
+                <span className="inline-flex animate-pulse items-center gap-1.5 rounded-full border border-yellow-500/40 bg-yellow-500/10 px-3 py-1 text-xs font-extrabold text-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.25)]">
                   <IconTrophy size={14} /> NEW PERSONAL BEST!
                 </span>
               )}
@@ -105,17 +127,19 @@ export default function ResultsScreen({ onRetry }: Props) {
                     diffVsLast > 0
                       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                       : diffVsLast < 0
-                      ? "border-red-500/30 bg-red-500/10 text-red-400"
-                      : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)]"
+                        ? "border-red-500/30 bg-red-500/10 text-red-400"
+                        : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)]"
                   }`}
                 >
                   {diffVsLast > 0 ? (
                     <>
-                      <IconTrendingUp size={14} /> +{diffVsLast} WPM vs Last Test
+                      <IconTrendingUp size={14} /> +{diffVsLast} WPM vs Last
+                      Test
                     </>
                   ) : diffVsLast < 0 ? (
                     <>
-                      <IconTrendingDown size={14} /> {diffVsLast} WPM vs Last Test
+                      <IconTrendingDown size={14} /> {diffVsLast} WPM vs Last
+                      Test
                     </>
                   ) : (
                     <>
@@ -127,7 +151,7 @@ export default function ResultsScreen({ onRetry }: Props) {
             </div>
           </div>
 
-          <div className="flex items-end gap-2 my-2">
+          <div className="my-2 flex items-end gap-2">
             <motion.span
               initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -140,7 +164,13 @@ export default function ResultsScreen({ onRetry }: Props) {
           </div>
 
           <p className="text-sm font-medium text-[var(--muted)]">
-            {getMotivationalMessage(wpm, isNewPersonalBest, isBetterThanLast)}
+            {stoppedEarly
+              ? "Stopped early, so this run was not saved to your history."
+              : getMotivationalMessage(
+                  wpm,
+                  isNewPersonalBest,
+                  isBetterThanLast
+                )}
           </p>
         </motion.div>
 

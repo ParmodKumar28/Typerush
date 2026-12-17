@@ -1,27 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTypingStore } from "@/store/typingStore";
 
 export function useTimer() {
-  const { status, tickTimer } = useTypingStore();
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const status = useTypingStore((state) => state.status);
+  const tickTimer = useTypingStore((state) => state.tickTimer);
 
   useEffect(() => {
-    if (status === "running") {
-      intervalRef.current = setInterval(() => {
-        tickTimer();
-      }, 1000);
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    }
+    if (status !== "running") return;
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
+    const id = setInterval(tickTimer, 1000);
+    return () => clearInterval(id);
   }, [status, tickTimer]);
 }

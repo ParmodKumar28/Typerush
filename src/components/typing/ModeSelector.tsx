@@ -25,7 +25,7 @@ export default function ModeSelector() {
               timeMode === mode
                 ? "bg-[var(--accent)] font-semibold text-black"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
-            } ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} `}
+            } ${isDisabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             {mode}s
           </button>
@@ -43,7 +43,7 @@ export default function ModeSelector() {
               difficulty === diff
                 ? "bg-[var(--accent)] font-semibold text-black"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
-            } ${isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} `}
+            } ${isDisabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             {diff}
           </button>
