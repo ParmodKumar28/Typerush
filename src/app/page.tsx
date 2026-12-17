@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTypingStore } from "@/store/typingStore";
-import { useTypingEngine } from "@/hooks/useTypingEngine";
+import { INPUT_SENTINEL, useTypingEngine } from "@/hooks/useTypingEngine";
 import ModeSelector from "@/components/typing/ModeSelector";
 import StatsBar from "@/components/typing/StatsBar";
 import WordDisplay from "@/components/typing/WordDisplay";
@@ -15,14 +15,13 @@ export default function HomePage() {
   const initializeTest = useTypingStore((state) => state.initializeTest);
   const startTest = useTypingStore((state) => state.startTest);
 
-  const { handleReset } = useTypingEngine();
-  const hasInitializedRef = useRef(false);
+  const { inputRef, focusInput, handleSoftInput, handleReset } =
+    useTypingEngine();
 
+  // Fresh test on arrival, and reset on leave so old results don't replay on return.
   useEffect(() => {
-    if (!hasInitializedRef.current) {
-      initializeTest();
-      hasInitializedRef.current = true;
-    }
+    initializeTest();
+    return () => initializeTest();
   }, [initializeTest]);
 
   if (status === "finished") {
@@ -34,23 +33,35 @@ export default function HomePage() {
       {status === "idle" && <ModeSelector />}
       <StatsBar />
 
-      <div className="w-full">
+      <div className="relative w-full" onClick={focusInput}>
+        <input
+          ref={inputRef}
+          type="text"
+          defaultValue={INPUT_SENTINEL}
+          onInput={handleSoftInput}
+          aria-label="Type the words shown"
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className="absolute top-1/2 left-1/2 -z-10 h-px w-px text-base opacity-0"
+        />
         {words.length ? (
           <WordDisplay />
         ) : (
-          <div className="h-[135px] w-full bg-transparent p-6 animate-pulse" />
+          <div className="h-[135px] w-full animate-pulse bg-transparent p-6" />
         )}
       </div>
 
       {status === "idle" && (
-        <div className="flex items-center gap-4 animate-fade-in">
+        <div className="animate-fade-in flex items-center gap-4">
           <button
             onClick={startTest}
-            className="group flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-black transition-all duration-200 hover:bg-transparent hover:text-[var(--accent)] cursor-pointer"
+            className="group flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-black transition-all duration-200 hover:bg-transparent hover:text-[var(--accent)]"
           >
             Start Test
           </button>
-          <RestartButton />
+          <RestartButton onClick={handleReset} />
         </div>
       )}
     </div>

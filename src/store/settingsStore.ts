@@ -72,7 +72,8 @@ export const useSettingsStore = create<SettingsState>()(
       setBlindMode: (blindMode) => set({ blindMode }),
       setStrictMode: (strictMode) => set({ strictMode }),
 
-      updateSettings: (newSettings) => set((state) => ({ ...state, ...newSettings })),
+      updateSettings: (newSettings) =>
+        set((state) => ({ ...state, ...newSettings })),
       resetSettings: () => set({ ...defaultSettings }),
     }),
     {

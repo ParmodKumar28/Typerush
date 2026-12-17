@@ -4,6 +4,7 @@ import {
   Difficulty,
   TestStatus,
   WordState,
+  CharState,
   TestResult,
 } from "@/types";
 import { generateWords } from "@/utils/generateWords";
@@ -12,18 +13,20 @@ import { useProfileStore } from "./profileStore";
 import { useSettingsStore } from "./settingsStore";
 import { playKeyClick } from "@/utils/soundEffects";
 
-type LastInputStatus = "idle" | "correct" | "wrong";
+const WORD_BATCH = 60;
+/** Append another batch once this few words remain, so fast typists never run out. */
+const WORD_REFILL_THRESHOLD = 20;
 
 interface TypingStore {
   timeMode: TimeMode;
   difficulty: Difficulty;
-  soundEnabled: boolean;
 
   status: TestStatus;
   words: WordState[];
   currentWordIndex: number;
   currentCharIndex: number;
   timeLeft: number;
+  startedAt: number | null;
 
   wpm: number;
   accuracy: number;
@@ -33,87 +36,66 @@ interface TypingStore {
   wpmTimeline: number[];
 
   result: TestResult | null;
-  lastInputStatus: LastInputStatus;
+  /** True when the test was stopped by hand; such runs are not saved to history. */
+  stoppedEarly: boolean;
 
   setTimeMode: (mode: TimeMode) => void;
   setDifficulty: (diff: Difficulty) => void;
-  setSoundEnabled: (enabled: boolean) => void;
   startTest: () => void;
   initializeTest: () => void;
-  resetTest: () => void;
   finishTest: () => void;
+  stopTest: () => void;
   handleInput: (key: string) => void;
   tickTimer: () => void;
-  recordWpmSnapshot: () => void;
 }
 
-export const useTypingStore = create<TypingStore>((set, get) => ({
-  timeMode: 30,
-  difficulty: "medium",
-  soundEnabled: true,
+/** Returns a copy of `words` with one character's status changed. */
+function setCharStatus(
+  words: WordState[],
+  wordIndex: number,
+  charIndex: number,
+  status: CharState["status"]
+): WordState[] {
+  return words.map((word, i) =>
+    i === wordIndex
+      ? {
+          ...word,
+          chars: word.chars.map((c, j) =>
+            j === charIndex ? { ...c, status } : c
+          ),
+        }
+      : word
+  );
+}
 
-  status: "idle",
-  words: [],
-  currentWordIndex: 0,
-  currentCharIndex: 0,
-  timeLeft: 30,
+/** Seconds since the test began, clamped to [1, timeMode] to avoid WPM spikes. */
+function elapsedSeconds(startedAt: number | null, timeMode: number): number {
+  if (startedAt === null) return 1;
+  return Math.min(timeMode, Math.max(1, (Date.now() - startedAt) / 1000));
+}
 
-  wpm: 0,
-  accuracy: 100,
-  mistakes: 0,
-  correctChars: 0,
-  totalTypedChars: 0,
-  wpmTimeline: [],
+function playKeySound(isError: boolean) {
+  const { soundEnabled, soundPreset, soundVolume } =
+    useSettingsStore.getState();
+  if (soundEnabled) playKeyClick(soundPreset, soundVolume, isError);
+}
 
-  result: null,
-  lastInputStatus: "idle",
+export const useTypingStore = create<TypingStore>((set, get) => {
+  /** Freezes the final stats and moves to the results screen. */
+  const complete = (stoppedEarly: boolean) => {
+    const {
+      status,
+      startedAt,
+      correctChars,
+      accuracy,
+      mistakes,
+      timeMode,
+      difficulty,
+      wpmTimeline,
+    } = get();
+    if (status !== "running") return;
 
-  setTimeMode: (mode) => {
-    set({ timeMode: mode });
-    get().resetTest();
-  },
-
-  setDifficulty: (diff) => {
-    set({ difficulty: diff });
-    get().resetTest();
-  },
-
-  setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
-
-  initializeTest: () => {
-    const { difficulty, timeMode } = get();
-
-    set({
-      words: generateWords(difficulty),
-      currentWordIndex: 0,
-      currentCharIndex: 0,
-      timeLeft: timeMode,
-      wpm: 0,
-      accuracy: 100,
-      mistakes: 0,
-      correctChars: 0,
-      totalTypedChars: 0,
-      wpmTimeline: [],
-      result: null,
-      lastInputStatus: "idle",
-      status: "idle",
-    });
-  },
-
-  resetTest: () => {
-    get().initializeTest();
-  },
-
-  startTest: () => {
-    const { words } = get();
-    if (!words.length) return;
-    set({ status: "running" });
-  },
-
-  finishTest: () => {
-    const { wpm, accuracy, mistakes, timeMode, difficulty, wpmTimeline } =
-      get();
-
+    const wpm = calculateWpm(correctChars, elapsedSeconds(startedAt, timeMode));
     const result: TestResult = {
       wpm,
       accuracy,
@@ -121,151 +103,185 @@ export const useTypingStore = create<TypingStore>((set, get) => ({
       timeMode,
       difficulty,
       timestamp: Date.now(),
-      wpmTimeline,
+      wpmTimeline: [...wpmTimeline, wpm],
     };
 
-    useProfileStore.getState().addResult(result);
+    if (!stoppedEarly) useProfileStore.getState().addResult(result);
 
-    set({
-      status: "finished",
-      result,
-      lastInputStatus: "idle",
-    });
-  },
+    set({ status: "finished", wpm, result, stoppedEarly });
+  };
 
-  tickTimer: () => {
-    const { timeLeft, status } = get();
-    if (status !== "running") return;
+  return {
+    timeMode: 30,
+    difficulty: "medium",
 
-    if (timeLeft <= 1) {
-      get().finishTest();
-      return;
-    }
+    status: "idle",
+    words: [],
+    currentWordIndex: 0,
+    currentCharIndex: 0,
+    timeLeft: 30,
+    startedAt: null,
 
-    set({ timeLeft: timeLeft - 1 });
-    get().recordWpmSnapshot();
-  },
+    wpm: 0,
+    accuracy: 100,
+    mistakes: 0,
+    correctChars: 0,
+    totalTypedChars: 0,
+    wpmTimeline: [],
 
-  recordWpmSnapshot: () => {
-    const { correctChars, timeMode, timeLeft, wpmTimeline, status } = get();
-    if (status !== "running") return;
+    result: null,
+    stoppedEarly: false,
 
-    const elapsed = Math.max(1, timeMode - timeLeft + 1);
-    const currentWpm = calculateWpm(correctChars, elapsed);
+    setTimeMode: (mode) => {
+      set({ timeMode: mode });
+      get().initializeTest();
+    },
 
-    set({
-      wpmTimeline: [...wpmTimeline, currentWpm],
-    });
-  },
+    setDifficulty: (diff) => {
+      set({ difficulty: diff });
+      get().initializeTest();
+    },
 
-  handleInput: (key: string) => {
-    const {
-      status,
-      words,
-      currentWordIndex,
-      currentCharIndex,
-      mistakes,
-      correctChars,
-      totalTypedChars,
-      timeMode,
-      timeLeft,
-    } = get();
-
-    if (!words.length) return;
-    if (status === "finished") return;
-    if (status === "idle") get().startTest();
-
-    const currentWord = words[currentWordIndex];
-    if (!currentWord) return;
-
-    const settings = useSettingsStore.getState();
-
-    if (key === "Backspace") {
-      if (currentCharIndex > 0) {
-        const newWords = [...words];
-        const prevCharIndex = currentCharIndex - 1;
-        newWords[currentWordIndex].chars[prevCharIndex].status = "pending";
-
-        if (settings.soundEnabled) {
-          playKeyClick(settings.soundPreset, settings.soundVolume, false);
-        }
-
-        set({
-          words: newWords,
-          currentCharIndex: prevCharIndex,
-          lastInputStatus: "idle",
-        });
-      }
-      return;
-    }
-
-    if (key === " ") {
-      if (currentCharIndex === 0) return;
-
-      if (settings.soundEnabled) {
-        playKeyClick(settings.soundPreset, settings.soundVolume, false);
-      }
+    initializeTest: () => {
+      const { difficulty, timeMode } = get();
 
       set({
-        currentWordIndex: currentWordIndex + 1,
+        status: "idle",
+        words: generateWords(difficulty, WORD_BATCH),
+        currentWordIndex: 0,
         currentCharIndex: 0,
-        lastInputStatus: "idle",
+        timeLeft: timeMode,
+        startedAt: null,
+        wpm: 0,
+        accuracy: 100,
+        mistakes: 0,
+        correctChars: 0,
+        totalTypedChars: 0,
+        wpmTimeline: [],
+        result: null,
+        stoppedEarly: false,
       });
-      return;
-    }
+    },
 
-    if (key.length !== 1) return;
+    startTest: () => {
+      const { words, status } = get();
+      if (status !== "idle" || !words.length) return;
+      set({ status: "running", startedAt: Date.now() });
+    },
 
-    const expectedChar = currentWord.chars[currentCharIndex];
-    if (!expectedChar) return;
+    finishTest: () => complete(false),
+    stopTest: () => complete(true),
 
-    const isCorrect = key === expectedChar.char;
+    tickTimer: () => {
+      const {
+        status,
+        timeLeft,
+        timeMode,
+        correctChars,
+        startedAt,
+        wpmTimeline,
+      } = get();
+      if (status !== "running") return;
 
-    if (settings.soundEnabled) {
-      playKeyClick(settings.soundPreset, settings.soundVolume, !isCorrect);
-    }
+      if (timeLeft <= 1) {
+        set({ timeLeft: 0 });
+        get().finishTest();
+        return;
+      }
 
-    // If Strict Mode is ON and key is wrong, record mistake but do not advance index
-    if (!isCorrect && settings.strictMode) {
-      const newWords = [...words];
-      newWords[currentWordIndex].chars[currentCharIndex].status = "wrong";
-      const newMistakes = mistakes + 1;
+      const wpm = calculateWpm(
+        correctChars,
+        elapsedSeconds(startedAt, timeMode)
+      );
+      set({ timeLeft: timeLeft - 1, wpm, wpmTimeline: [...wpmTimeline, wpm] });
+    },
+
+    handleInput: (key) => {
+      const isBackspace = key === "Backspace";
+      if (!isBackspace && key.length !== 1) return;
+
+      if (get().status === "finished") return;
+      // Only a printable, non-space character starts the clock.
+      if (get().status === "idle") {
+        if (isBackspace || key === " ") return;
+        get().startTest();
+      }
+
+      const {
+        words,
+        difficulty,
+        currentWordIndex,
+        currentCharIndex,
+        mistakes,
+        correctChars,
+        totalTypedChars,
+        timeMode,
+        startedAt,
+      } = get();
+      const currentWord = words[currentWordIndex];
+      if (!currentWord) return;
+
+      const { strictMode } = useSettingsStore.getState();
+
+      if (isBackspace) {
+        if (currentCharIndex === 0) return;
+        const index = currentCharIndex - 1;
+        const wasCorrect = currentWord.chars[index].status === "correct";
+
+        playKeySound(false);
+        set({
+          words: setCharStatus(words, currentWordIndex, index, "pending"),
+          currentCharIndex: index,
+          // Retyping a deleted character must not count it twice.
+          correctChars: wasCorrect ? correctChars - 1 : correctChars,
+        });
+        return;
+      }
+
+      if (key === " ") {
+        if (currentCharIndex === 0) return;
+        // Strict mode: the word has to be finished before moving on.
+        if (strictMode && currentCharIndex < currentWord.chars.length) return;
+
+        playKeySound(false);
+        const needsMoreWords =
+          words.length - currentWordIndex <= WORD_REFILL_THRESHOLD;
+        set({
+          words: needsMoreWords
+            ? [...words, ...generateWords(difficulty, WORD_BATCH)]
+            : words,
+          currentWordIndex: currentWordIndex + 1,
+          currentCharIndex: 0,
+        });
+        return;
+      }
+
+      const expected = currentWord.chars[currentCharIndex];
+      if (!expected) return;
+
+      const isCorrect = key === expected.char;
+      playKeySound(!isCorrect);
+
+      const newMistakes = isCorrect ? mistakes : mistakes + 1;
+      const newCorrectChars = isCorrect ? correctChars + 1 : correctChars;
       const newTotalChars = totalTypedChars + 1;
-      const newAccuracy = calculateAccuracy(correctChars, newTotalChars);
 
       set({
-        words: newWords,
+        words: setCharStatus(
+          words,
+          currentWordIndex,
+          currentCharIndex,
+          isCorrect ? "correct" : "wrong"
+        ),
+        // Strict mode holds the cursor on a wrong character until it is fixed.
+        currentCharIndex:
+          isCorrect || !strictMode ? currentCharIndex + 1 : currentCharIndex,
         mistakes: newMistakes,
+        correctChars: newCorrectChars,
         totalTypedChars: newTotalChars,
-        accuracy: newAccuracy,
-        lastInputStatus: "wrong",
+        wpm: calculateWpm(newCorrectChars, elapsedSeconds(startedAt, timeMode)),
+        accuracy: calculateAccuracy(newTotalChars, newMistakes),
       });
-      return;
-    }
-
-    const newWords = [...words];
-
-    newWords[currentWordIndex].chars[currentCharIndex].status = isCorrect
-      ? "correct"
-      : "wrong";
-
-    const newMistakes = isCorrect ? mistakes : mistakes + 1;
-    const newCorrectChars = isCorrect ? correctChars + 1 : correctChars;
-    const newTotalChars = totalTypedChars + 1;
-
-    const elapsed = Math.max(1, timeMode - timeLeft);
-    const newWpm = calculateWpm(newCorrectChars, elapsed);
-    const newAccuracy = calculateAccuracy(newTotalChars, newMistakes);
-
-    set({
-      words: newWords,
-      currentCharIndex: currentCharIndex + 1,
-      mistakes: newMistakes,
-      correctChars: newCorrectChars,
-      totalTypedChars: newTotalChars,
-      wpm: newWpm,
-      accuracy: newAccuracy,
-      lastInputStatus: isCorrect ? "correct" : "wrong",
-    });
-  },
-}));
+    },
+  };
+});

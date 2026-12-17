@@ -1,82 +1,86 @@
 "use client";
 
-import { useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTypingStore } from "@/store/typingStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useTimer } from "./useTimer";
-import { useTypingSounds } from "./useTypingSounds";
 
+/** Kept in the hidden input so that deleting on a soft keyboard fires an event. */
+export const INPUT_SENTINEL = " ";
+
+/**
+ * Wires keyboard input to the typing store.
+ *
+ * Hardware keyboards are read from `keydown` on the window. Soft keyboards report
+ * no usable key there, so their text is read from a hidden input instead.
+ */
 export function useTypingEngine() {
   const handleInput = useTypingStore((state) => state.handleInput);
-  const resetTest = useTypingStore((state) => state.resetTest);
+  const initializeTest = useTypingStore((state) => state.initializeTest);
   const status = useTypingStore((state) => state.status);
-  const { quickRestart } = useSettingsStore();
+  const quickRestart = useSettingsStore((state) => state.quickRestart);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const prevStatusRef = useRef(status);
-  const { playComplete } = useTypingSounds();
 
   useTimer();
 
-  useEffect(() => {
-    inputRef.current?.focus();
+  // Soft-keyboard text is read as whatever follows the sentinel, so the caret
+  // must sit at the end.
+  const focusInput = useCallback(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
   }, []);
 
   useEffect(() => {
-    if (status === "idle") {
-      inputRef.current?.focus();
-    }
-  }, [status]);
+    if (status === "idle") focusInput();
+  }, [status, focusInput]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
 
-      // Handle Quick Restart hotkey
       if (
         (quickRestart === "tab" && e.key === "Tab") ||
         (quickRestart === "esc" && e.key === "Escape")
       ) {
         e.preventDefault();
-        resetTest();
+        initializeTest();
         return;
       }
 
-      const ignoredKeys = [
-        "Shift",
-        "Alt",
-        "Control",
-        "Meta",
-        "CapsLock",
-        "Tab",
-        "Escape",
-      ];
-      if (ignoredKeys.includes(e.key)) return;
+      if (status === "finished") return;
+      if (e.key !== "Backspace" && e.key.length !== 1) return;
 
+      // Stops Space from scrolling the page or re-clicking a focused button.
+      e.preventDefault();
       handleInput(e.key);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [status, quickRestart, handleInput, initializeTest]);
+
+  const handleSoftInput = useCallback(
+    (e: React.FormEvent<HTMLInputElement>) => {
+      const value = e.currentTarget.value;
+
+      if (value.length < INPUT_SENTINEL.length) {
+        handleInput("Backspace");
+      } else {
+        for (const char of value.slice(INPUT_SENTINEL.length))
+          handleInput(char);
+      }
+      e.currentTarget.value = INPUT_SENTINEL;
     },
-    [handleInput, resetTest, quickRestart]
+    [handleInput]
   );
 
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
-
-  useEffect(() => {
-    if (prevStatusRef.current !== "finished" && status === "finished") {
-      playComplete();
-    }
-
-    prevStatusRef.current = status;
-  }, [status, playComplete]);
-
   const handleReset = useCallback(() => {
-    resetTest();
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-  }, [resetTest]);
+    initializeTest();
+    requestAnimationFrame(focusInput);
+  }, [initializeTest, focusInput]);
 
-  return { inputRef, handleReset };
+  return { inputRef, focusInput, handleSoftInput, handleReset };
 }
